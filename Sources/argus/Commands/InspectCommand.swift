@@ -16,9 +16,11 @@ struct InspectCommand: AsyncParsableCommand {
     var menuBar = false
     @Option(help: "Maximum depth below the root.")
     var depth: Int?
+    @Option(help: "Write the elements to this file; stdout then carries only a summary with the path.")
+    var out: String?
 
     func run() async throws {
-        let (target, all, menuBar, depth) = (target, all, menuBar, depth)
+        let (target, all, menuBar, depth, out) = (target, all, menuBar, depth, out)
         try await execute(output) {
             let scope = try target.resolve()
             let snapshot = Inspector.snapshot(
@@ -30,7 +32,15 @@ struct InspectCommand: AsyncParsableCommand {
                     element.selectorCandidates = Inspector.candidates(for: element, in: snapshot.elements)
                     return element
                 }
-            return (InspectResult(app: scope.info, truncated: snapshot.truncated, elements: elements), .success)
+            var result = InspectResult(app: scope.info, truncated: snapshot.truncated, elementCount: elements.count)
+            if let out {
+                let url = URL(filePath: out).standardizedFileURL
+                try JSONFiles.write(elements, to: url)
+                result.path = url.path
+            } else {
+                result.elements = elements
+            }
+            return (result, .success)
         }
     }
 }

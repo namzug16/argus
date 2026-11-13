@@ -6,5 +6,8 @@ struct InspectResult: Encodable {
     var app: AppInfo
     var coordinateSpace = "screen points, origin top-left of main display"
     var truncated: Bool
-    var elements: [ElementInfo]
+    var elementCount: Int
+    /// Set when elements were written to `--out` instead of inlined.
+    var path: String?
+    var elements: [ElementInfo]?
 }
