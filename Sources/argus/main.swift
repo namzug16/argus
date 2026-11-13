@@ -8,23 +8,25 @@ struct Argus: AsyncParsableCommand {
         commandName: "argus",
         abstract: "Agent-first macOS end-to-end testing: inspect native UI through Accessibility and run JSON-defined tests.",
         discussion: """
-        Workflow (every command prints one JSON object on stdout; logs go to stderr):
-          argus doctor                                 check permissions and session
-          argus apps                                   list running apps
-          argus inspect --app <name|bundleId>          actionable elements + selector candidates
-          argus tree --app <app> --out tree.json       full accessibility hierarchy
-          argus screenshot --app <app> --annotate      PNG + numbered overlay + annotations JSON
-          argus schema --kind test                     JSON Schema for tests (also: registry, report)
-          argus validate <file.test.json>              schema + semantic checks, no GUI actions
-          argus prepare <file.test.json>               run only the prepare phase
-          argus run <file.test.json|dir> --artifacts <dir>
+        Every command prints one JSON object on stdout; logs go to stderr.
 
-        Files: tests are *.test.json, element registries are *.elements.json. Paths inside
-        a file resolve relative to that file.
+        Workflow:
+          argus doctor                    permissions and session check
+          argus apps                      running apps
+          argus inspect --app <app>       actionable elements + selectors
+          argus tree --app <app>          full accessibility hierarchy
+          argus screenshot --annotate     PNG + numbered element overlay
+          argus schema --kind test        JSON Schema (test|registry|report)
+          argus validate <path>           static checks, no GUI actions
+          argus prepare <file>            run only the prepare phase
+          argus run <file|dir>            run tests, write report.json
 
-        Exit codes: 0 success/passed, 1 test failed, 2 invalid arguments or configuration,
-        3 blocked (preparation, missing app/fixture), 4 runtime/automation error
-        (including missing permissions), 5 timeout.
+        Files: tests are *.test.json, registries are *.elements.json.
+        Paths inside a file resolve relative to that file.
+
+        Exit codes:
+          0 passed   1 test failed   2 invalid arguments/configuration
+          3 blocked  4 runtime error (incl. permissions)   5 timeout
         """,
         version: "0.1.0",
         subcommands: [
