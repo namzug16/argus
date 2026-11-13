@@ -37,7 +37,7 @@ struct ScreenshotCommand: AsyncParsableCommand {
                 if screen {
                     subject = .screen
                 } else if let selector {
-                    let parsed = try JSONDecoder().decode(Selector.self, from: Data(selector.utf8))
+                    let parsed = try SelectorParser.parse(selector)
                     guard let element = try SelectorEngine().resolveUnique(.inline(parsed), root: scope.window ?? scope.app) else {
                         throw ArgusError(.elementNotFound, "No element matches the selector", selector: selector)
                     }
