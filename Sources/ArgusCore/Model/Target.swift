@@ -28,6 +28,7 @@ nonisolated public indirect enum Target: Codable, Equatable, Sendable {
         case let .registry(name): name
         case let .inline(selector):
             selector.constraints.map { "\($0.0.rawValue)=\($0.1)" }.joined(separator: ",")
+                + (selector.within.map { " within \($0.label)" } ?? "")
         }
     }
 }

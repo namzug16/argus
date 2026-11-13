@@ -29,7 +29,7 @@ struct Argus: AsyncParsableCommand {
         version: "0.1.0",
         subcommands: [
             DoctorCommand.self, AppsCommand.self, InspectCommand.self, TreeCommand.self, ScreenshotCommand.self,
-            SchemaCommand.self, ValidateCommand.self,
+            SchemaCommand.self, ValidateCommand.self, PrepareCommand.self, RunCommand.self,
         ])
 }
 

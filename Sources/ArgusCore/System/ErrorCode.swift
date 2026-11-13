@@ -24,6 +24,7 @@ nonisolated public enum ErrorCode: String, Codable, Sendable {
     case pathNotAllowed = "PATH_NOT_ALLOWED"
     case captureFailed = "CAPTURE_FAILED"
     case timeout = "TIMEOUT"
+    case fileNotFound = "FILE_NOT_FOUND"
     case ioError = "IO_ERROR"
     case internalError = "INTERNAL_ERROR"
 }

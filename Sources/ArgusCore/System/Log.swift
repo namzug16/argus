@@ -16,6 +16,7 @@ public enum Log {
         try? fileHandle?.close()
         fileHandle = nil
         guard let url else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: url.path, contents: nil)
         fileHandle = try? FileHandle(forWritingTo: url)
     }
