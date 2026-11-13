@@ -35,6 +35,11 @@ struct ConditionEvaluator {
             let value = node.value
             return Observation(satisfied: value == check.value,
                                detail: "value of '\(check.target.label)' is \(value.map { "\"\($0)\"" } ?? "unavailable")")
+        case let .titleEquals(check):
+            guard let node = try unique(check.target) else { return notFound(check.target) }
+            let title = node.title
+            return Observation(satisfied: title == check.title,
+                               detail: "title of '\(check.target.label)' is \(title.map { "\"\($0)\"" } ?? "unavailable")")
         case let .textContains(check):
             guard let node = try unique(check.target) else { return notFound(check.target) }
             let texts = [node.value, node.title, node.descriptionText].compactMap(\.self)

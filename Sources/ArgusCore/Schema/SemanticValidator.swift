@@ -72,7 +72,7 @@ nonisolated struct SemanticValidator {
     private mutating func checkSteps(_ steps: [Step], _ base: String) {
         for (index, step) in steps.enumerated() {
             let path = JSONPath.key(JSONPath.index(base, index), step.action)
-            for target in step.targets { checkTarget(target, path) }
+            for (targetPath, target) in step.targets(at: path) { checkTarget(target, targetPath) }
             switch step {
             case let .pressKey(press):
                 do { _ = try KeyCombo.parse(press.keys) } catch {
@@ -85,26 +85,32 @@ nonisolated struct SemanticValidator {
                     fail("PATH_NOT_ALLOWED", "removePath '\(url.path)' is not inside any ownedPaths entry", "\(path).path")
                 }
             case let .waitFor(timed), let .assert(timed):
-                checkCondition(timed.condition, path, targetsChecked: true)
+                checkProcessMatches(timed.condition, path)
             default:
                 break
             }
         }
     }
 
-    private mutating func checkCondition(_ condition: Condition, _ path: String, targetsChecked: Bool = false) {
-        if !targetsChecked { for target in condition.targets { checkTarget(target, path) } }
+    private mutating func checkCondition(_ condition: Condition, _ path: String) {
+        for (targetPath, target) in condition.targets(at: path) { checkTarget(target, targetPath) }
+        checkProcessMatches(condition, path)
+    }
+
+    private mutating func checkProcessMatches(_ condition: Condition, _ path: String) {
         switch condition {
         case let .processRunning(match), let .processNotRunning(match):
             if match.bundleId == nil, match.name == nil {
-                fail("MISSING_KEY", "process conditions need a bundleId or a name", path)
+                let key = if case .processRunning = condition { "processRunning" } else { "processNotRunning" }
+                fail("MISSING_KEY", "process conditions need a bundleId or a name", JSONPath.key(path, key))
             }
         case let .all(conditions), let .any(conditions):
+            let key = if case .all = condition { "all" } else { "any" }
             for (index, nested) in conditions.enumerated() {
-                checkCondition(nested, JSONPath.index(path, index), targetsChecked: true)
+                checkProcessMatches(nested, JSONPath.index(JSONPath.key(path, key), index))
             }
         case let .not(nested):
-            checkCondition(nested, path, targetsChecked: true)
+            checkProcessMatches(nested, JSONPath.key(path, "not"))
         default:
             break
         }
@@ -119,7 +125,7 @@ nonisolated struct SemanticValidator {
             }
         case let .inline(selector):
             if selector.constraints.isEmpty { fail("EMPTY_SELECTOR", "Inline selector has no fields", path) }
-            if let within = selector.within { checkTarget(within, path) }
+            if let within = selector.within { checkTarget(within, JSONPath.key(path, "within")) }
         }
     }
 }

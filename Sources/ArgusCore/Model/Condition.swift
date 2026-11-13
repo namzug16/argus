@@ -9,6 +9,7 @@ nonisolated public indirect enum Condition: Decodable, Sendable {
     case focused(Target)
     case selected(Target)
     case valueEquals(ValueEquals)
+    case titleEquals(TitleEquals)
     case textContains(TextContains)
     case all([Condition])
     case any([Condition])
@@ -23,6 +24,11 @@ nonisolated public indirect enum Condition: Decodable, Sendable {
     public struct ValueEquals: Decodable, Sendable {
         public var target: Target
         public var value: String
+    }
+
+    public struct TitleEquals: Decodable, Sendable {
+        public var target: Target
+        public var title: String
     }
 
     public struct TextContains: Decodable, Sendable {
@@ -60,6 +66,7 @@ nonisolated public indirect enum Condition: Decodable, Sendable {
         case "focused": .focused(try value())
         case "selected": .selected(try value())
         case "valueEquals": .valueEquals(try value())
+        case "titleEquals": .titleEquals(try value())
         case "textContains": .textContains(try value())
         case "all": .all(try value())
         case "any": .any(try value())
@@ -85,6 +92,7 @@ nonisolated public indirect enum Condition: Decodable, Sendable {
         case let .focused(target): "focused(\(target.label))"
         case let .selected(target): "selected(\(target.label))"
         case let .valueEquals(check): "valueEquals(\(check.target.label), \"\(check.value)\")"
+        case let .titleEquals(check): "titleEquals(\(check.target.label), \"\(check.title)\")"
         case let .textContains(check): "textContains(\(check.target.label), \"\(check.text)\")"
         case let .all(conditions): "all(\(conditions.map(\.label).joined(separator: ", ")))"
         case let .any(conditions): "any(\(conditions.map(\.label).joined(separator: ", ")))"
@@ -98,16 +106,35 @@ nonisolated public indirect enum Condition: Decodable, Sendable {
         }
     }
 
-    /// Every target referenced, including nested conditions (for semantic validation).
-    public var targets: [Target] {
-        switch self {
-        case let .exists(target), let .notExists(target), let .visible(target),
-             let .enabled(target), let .focused(target), let .selected(target): [target]
-        case let .valueEquals(check): [check.target]
-        case let .textContains(check): [check.target]
-        case let .all(conditions), let .any(conditions): conditions.flatMap(\.targets)
-        case let .not(condition): condition.targets
+    /// Every target referenced, with its JSON path under `base` (for diagnostics), including nested conditions.
+    public func targets(at base: String) -> [(path: String, target: Target)] {
+        func direct(_ key: String, _ target: Target) -> [(path: String, target: Target)] {
+            [(JSONPath.key(base, key), target)]
+        }
+        func field(_ key: String, _ target: Target) -> [(path: String, target: Target)] {
+            [(JSONPath.key(JSONPath.key(base, key), "target"), target)]
+        }
+        func nested(_ key: String, _ conditions: [Condition]) -> [(path: String, target: Target)] {
+            conditions.enumerated().flatMap { index, condition in
+                condition.targets(at: JSONPath.index(JSONPath.key(base, key), index))
+            }
+        }
+        return switch self {
+        case let .exists(target): direct("exists", target)
+        case let .notExists(target): direct("notExists", target)
+        case let .visible(target): direct("visible", target)
+        case let .enabled(target): direct("enabled", target)
+        case let .focused(target): direct("focused", target)
+        case let .selected(target): direct("selected", target)
+        case let .valueEquals(check): field("valueEquals", check.target)
+        case let .titleEquals(check): field("titleEquals", check.target)
+        case let .textContains(check): field("textContains", check.target)
+        case let .all(conditions): nested("all", conditions)
+        case let .any(conditions): nested("any", conditions)
+        case let .not(condition): condition.targets(at: JSONPath.key(base, "not"))
         default: []
         }
     }
+
+    public var targets: [Target] { targets(at: "$").map(\.target) }
 }

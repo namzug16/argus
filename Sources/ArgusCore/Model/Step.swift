@@ -122,16 +122,22 @@ nonisolated public enum Step: Decodable, Sendable {
         }
     }
 
-    /// Every target referenced, including inside conditions (for semantic validation).
-    public var targets: [Target] {
-        switch self {
-        case let .click(click), let .doubleClick(click): [click.target]
-        case let .typeText(typing): [typing.target]
-        case let .clearText(reference): [reference.target]
-        case let .scroll(scroll): [scroll.target]
-        case let .drag(drag): [drag.from, drag.to]
-        case let .waitFor(timed), let .assert(timed): timed.condition.targets
+    /// Every target referenced, with its JSON path under `base` (the step's action key),
+    /// including targets inside conditions.
+    public func targets(at base: String) -> [(path: String, target: Target)] {
+        func field(_ key: String, _ target: Target) -> (path: String, target: Target) {
+            (JSONPath.key(base, key), target)
+        }
+        return switch self {
+        case let .click(click), let .doubleClick(click): [field("target", click.target)]
+        case let .typeText(typing): [field("target", typing.target)]
+        case let .clearText(reference): [field("target", reference.target)]
+        case let .scroll(scroll): [field("target", scroll.target)]
+        case let .drag(drag): [field("from", drag.from), field("to", drag.to)]
+        case let .waitFor(timed), let .assert(timed): timed.condition.targets(at: base)
         default: []
         }
     }
+
+    public var targets: [Target] { targets(at: "$").map(\.target) }
 }

@@ -30,6 +30,7 @@ nonisolated public enum Schemas {
         "exists": target, "notExists": target, "visible": target,
         "enabled": target, "focused": target, "selected": target,
         "valueEquals": .object(["target": target, "value": .string()], required: ["target", "value"]),
+        "titleEquals": .object(["target": target, "title": .string()], required: ["target", "title"]),
         "textContains": .described("Value, title, or description contains text",
                                    .object(["target": target, "text": .string()], required: ["target", "text"])),
         "all": .described("All hold simultaneously", .array(.ref("condition"), minItems: 1)),

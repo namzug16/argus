@@ -47,15 +47,19 @@ struct TestLoaderTests {
         { "schemaVersion": "1", "name": "bad", "app": {}, "registry": "app.elements.json", "ownedPaths": ["/"],
           "steps": [ { "click": { "target": "nope" } }, { "pressKey": { "keys": "hyper+x" } },
                      { "removePath": { "path": "../escape" } } ],
-          "invariants": [ { "all": [ { "exists": "ghost" } ] } ] }
+          "invariants": [ { "all": [ { "exists": "ghost" } ] } ],
+          "expect": { "any": [ { "titleEquals": { "target": { "role": "AXWindow", "within": "nowhere" }, "title": "x" } },
+                               { "processRunning": {} } ] } }
         """)
         let codes = TestLoader.load(url).diagnostics.map { "\($0.code) \($0.jsonPath)" }
         #expect(codes.contains("MISSING_APP $.app"))
         #expect(codes.contains("PATH_NOT_ALLOWED $.ownedPaths[0]"))
-        #expect(codes.contains("UNKNOWN_SELECTOR $.steps[0].click"))
+        #expect(codes.contains("UNKNOWN_SELECTOR $.steps[0].click.target"))
         #expect(codes.contains("INVALID_KEYS $.steps[1].pressKey.keys"))
         #expect(codes.contains("PATH_NOT_ALLOWED $.steps[2].removePath.path"))
-        #expect(codes.contains("UNKNOWN_SELECTOR $.invariants[0]"))
+        #expect(codes.contains("UNKNOWN_SELECTOR $.invariants[0].all[0].exists"))
+        #expect(codes.contains("UNKNOWN_SELECTOR $.expect.any[0].titleEquals.target.within"))
+        #expect(codes.contains("MISSING_KEY $.expect.any[1].processRunning"))
     }
 
     @Test func registryCyclesAndDanglingScopesAreRejected() throws {
