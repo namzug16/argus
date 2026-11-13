@@ -2,6 +2,10 @@ import ApplicationServices
 import Foundation
 
 /// Finds dialogs and sheets in the app under test that no registry element describes.
+/// A dialog is known when a registry selector matches it directly, or when a registry selector
+/// with an app-authored `identifier` matches something inside it (SwiftUI sheets and alerts
+/// expose no identifying attributes of their own). Generic selectors like `{"title": "OK"}`
+/// therefore never make an arbitrary alert "known".
 enum DialogDetector {
     static let dialogSubroles: Set<String> = ["AXDialog", "AXSystemDialog", "AXFloatingWindow"]
 
@@ -11,7 +15,22 @@ enum DialogDetector {
             if let subrole = window.subrole, dialogSubroles.contains(subrole) { dialogs.append(window) }
             dialogs += window.children.filter { $0.role == "AXSheet" }
         }
-        return dialogs.filter { dialog in !registry.values.contains { $0.matches(dialog) } }
+        let identified = registry.values.filter { $0.identifier != nil }
+        return dialogs.filter { dialog in
+            !registry.values.contains { $0.matches(dialog) } && !contains(dialog, anyOf: identified)
+        }
+    }
+
+    private static func contains(_ dialog: AXNode, anyOf selectors: [Selector], limit: Int = 500) -> Bool {
+        guard !selectors.isEmpty else { return false }
+        var stack = dialog.children
+        var visited = 0
+        while let node = stack.popLast(), visited < limit {
+            visited += 1
+            if selectors.contains(where: { $0.matches(node) }) { return true }
+            stack += node.children
+        }
+        return false
     }
 
     static func describe(_ node: AXNode) -> String {
