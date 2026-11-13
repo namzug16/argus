@@ -6,4 +6,6 @@ nonisolated public struct Diagnostic: Codable, Sendable {
     public var message: String
     public var file: String?
     public var jsonPath: String
+    /// The concrete fix: a did-you-mean, the allowed values, or an example.
+    public var hint: String?
 }

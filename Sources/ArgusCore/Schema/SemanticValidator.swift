@@ -40,18 +40,20 @@ nonisolated struct SemanticValidator {
         return root.path == "/" || root.path == home.path || PathResolver.isInside(home, root)
     }
 
-    private mutating func fail(_ code: String, _ message: String, _ path: String) {
-        diagnostics.append(Diagnostic(code: code, message: message, file: test.file.path, jsonPath: path))
+    private mutating func fail(_ code: String, _ message: String, _ path: String, hint: String) {
+        diagnostics.append(Diagnostic(code: code, message: message, file: test.file.path, jsonPath: path, hint: hint))
     }
 
     private mutating func run() {
         let definition = test.definition
         if definition.app.bundleId == nil, definition.app.path == nil {
-            fail("MISSING_APP", "app needs a bundleId or a path", "$.app")
+            fail("MISSING_APP", "app needs a bundleId or a path", "$.app",
+                 hint: "Add \"bundleId\": \"com.example.App\" (`argus apps` lists bundle ids) or \"path\": \"path/to/App.app\" (relative to this file).")
         }
         for (index, root) in test.ownedRoots.enumerated() where Self.isTooBroad(root) {
-            fail("PATH_NOT_ALLOWED", "ownedPaths entry '\(root.path)' is too broad; use a test-owned directory",
-                 JSONPath.index("$.ownedPaths", index))
+            fail("PATH_NOT_ALLOWED", "ownedPaths entry '\(root.path)' is too broad to be test-owned",
+                 JSONPath.index("$.ownedPaths", index),
+                 hint: "Use a directory only this test writes to, such as \"./output\"; never /, your home folder, or an ancestor of it.")
         }
         checkSteps(definition.prepare ?? [], "$.prepare")
         checkSteps(definition.steps, "$.steps")
@@ -63,7 +65,9 @@ nonisolated struct SemanticValidator {
         var ruleIds: Set<String> = []
         for (index, rule) in (definition.recovery?.rules ?? []).enumerated() {
             let path = JSONPath.index("$.recovery.rules", index)
-            if !ruleIds.insert(rule.id).inserted { fail("DUPLICATE_ID", "Duplicate recovery rule id '\(rule.id)'", "\(path).id") }
+            if !ruleIds.insert(rule.id).inserted {
+                fail("DUPLICATE_ID", "Duplicate recovery rule id '\(rule.id)'", "\(path).id", hint: "Give each recovery rule a unique id.")
+            }
             checkCondition(rule.when, "\(path).when")
             checkSteps(rule.actions, "\(path).actions")
         }
@@ -76,13 +80,15 @@ nonisolated struct SemanticValidator {
             switch step {
             case let .pressKey(press):
                 do { _ = try KeyCombo.parse(press.keys) } catch {
-                    fail("INVALID_KEYS", ArgusError.wrap(error).message, "\(path).keys")
+                    let error = ArgusError.wrap(error)
+                    fail("INVALID_KEYS", error.message, "\(path).keys", hint: error.hint ?? "Use a shortcut like \"cmd+shift+n\".")
                 }
             case let .removePath(reference):
                 let url = test.resolve(reference.path)
                 let allowedRoots = test.ownedRoots.filter { !Self.isTooBroad($0) }
                 if !allowedRoots.contains(where: { PathResolver.isInside(url, $0) }) {
-                    fail("PATH_NOT_ALLOWED", "removePath '\(url.path)' is not inside any ownedPaths entry", "\(path).path")
+                    fail("PATH_NOT_ALLOWED", "removePath '\(url.path)' is not inside any ownedPaths entry", "\(path).path",
+                         hint: "Add its test-owned parent directory (\"\(url.deletingLastPathComponent().path)\") to ownedPaths, or fix the path (relative paths resolve against this file's directory).")
                 }
             case let .waitFor(timed), let .assert(timed):
                 checkProcessMatches(timed.condition, path)
@@ -102,7 +108,8 @@ nonisolated struct SemanticValidator {
         case let .processRunning(match), let .processNotRunning(match):
             if match.bundleId == nil, match.name == nil {
                 let key = if case .processRunning = condition { "processRunning" } else { "processNotRunning" }
-                fail("MISSING_KEY", "process conditions need a bundleId or a name", JSONPath.key(path, key))
+                fail("MISSING_KEY", "process conditions need a bundleId or a name", JSONPath.key(path, key),
+                     hint: "Add \"bundleId\": \"com.example.App\" or \"name\": \"App Name\".")
             }
         case let .all(conditions), let .any(conditions):
             let key = if case .all = condition { "all" } else { "any" }
@@ -120,11 +127,19 @@ nonisolated struct SemanticValidator {
         switch target {
         case let .registry(name):
             if test.registry[name] == nil {
-                let hint = test.registryFile == nil ? " (the test declares no registry)" : ""
-                fail("UNKNOWN_SELECTOR", "'\(name)' is not defined in the registry\(hint)", path)
+                let hint = if let registryFile = test.registryFile {
+                    Suggestions.closest(to: name, in: test.registry.keys).map { "Did you mean '\($0)'?" }
+                        ?? "Add \"\(name)\" under \"elements\" in \(registryFile.path) (copy a selector from `argus inspect`), or use an inline selector object."
+                } else {
+                    "This test has no \"registry\". Add \"registry\": \"app.elements.json\" defining \"\(name)\", or use an inline selector object such as {\"role\": \"AXButton\", \"identifier\": \"…\"}."
+                }
+                fail("UNKNOWN_SELECTOR", "'\(name)' is not defined in the registry", path, hint: hint)
             }
         case let .inline(selector):
-            if selector.constraints.isEmpty { fail("EMPTY_SELECTOR", "Inline selector has no fields", path) }
+            if selector.constraints.isEmpty {
+                fail("EMPTY_SELECTOR", "Inline selector has no fields, so it would match everything", path,
+                     hint: "Add at least role plus an identifier, title, or description (copy one from `argus inspect`).")
+            }
             if let within = selector.within { checkTarget(within, JSONPath.key(path, "within")) }
         }
     }

@@ -8,8 +8,10 @@ struct ValidateResult: Encodable, TextRenderable {
     var diagnostics: [Diagnostic]
 
     var text: String {
-        let lines = files.map { "\($0.valid ? "ok     " : "INVALID") \($0.file)" }
-            + diagnostics.map { "  \($0.code) \($0.jsonPath): \($0.message)" }
-        return lines.joined(separator: "\n")
+        files.map { file in
+            let problems = diagnostics.filter { $0.file == file.file }
+                .map { "  \($0.code) \($0.jsonPath): \($0.message)" + ($0.hint.map { "\n    hint: \($0)" } ?? "") }
+            return (["\(file.valid ? "ok     " : "INVALID") \(file.file)"] + problems).joined(separator: "\n")
+        }.joined(separator: "\n")
     }
 }
