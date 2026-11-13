@@ -46,7 +46,7 @@ struct ScreenshotCommand: AsyncParsableCommand {
                     guard let window = scope.window ?? scope.app.node(kAXFocusedWindowAttribute)
                         ?? scope.app.node(kAXMainWindowAttribute) ?? scope.app.windows.first
                     else { throw ArgusError(.elementNotFound, "The app has no window to capture") }
-                    subject = .window(window)
+                    subject = .window(window.topLevelWindow)
                 }
             }
             let (files, annotations) = try await Evidence.capture(subject, pid: pid, base: base, annotate: annotate, tree: false)

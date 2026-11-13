@@ -27,8 +27,9 @@ final class AppController {
         return root.raw(kAXRoleAttribute).error == .success && !root.windows.isEmpty
     }
 
+    /// The focused top-level window (a focused sheet resolves to the window it is attached to).
     var focusedWindow: AXNode? {
-        root.flatMap { $0.node(kAXFocusedWindowAttribute) ?? $0.node(kAXMainWindowAttribute) ?? $0.windows.first }
+        root.flatMap { $0.node(kAXFocusedWindowAttribute) ?? $0.node(kAXMainWindowAttribute) ?? $0.windows.first }?.topLevelWindow
     }
 
     func launch() async throws {

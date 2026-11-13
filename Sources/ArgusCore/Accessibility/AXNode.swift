@@ -106,6 +106,17 @@ public struct AXNode {
 }
 
 extension AXNode {
+    /// Walks up from a sheet or drawer to the window that hosts it.
+    public var topLevelWindow: AXNode {
+        var node = self
+        var hops = 0
+        while node.role != "AXWindow", let parent = node.parent, hops < 8 {
+            node = parent
+            hops += 1
+        }
+        return node
+    }
+
     func field(_ field: Selector.Field) -> String? {
         switch field {
         case .role: role

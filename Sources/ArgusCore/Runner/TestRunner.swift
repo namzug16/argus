@@ -184,11 +184,11 @@ public final class TestRunner {
         let name = "\(currentPhase.rawValue)-\(String(repeating: "0", count: max(0, 3 - index.count)))\(index)"
         let base = artifactsDirectory.appending(path: "failures/\(name)")
         var paths = EvidencePaths()
-        if wantsScreenshot {
-            let subject: Evidence.Subject = app.focusedWindow.map(Evidence.Subject.window) ?? .screen
+        // Only the app's own window is captured; never the whole screen, which may show unrelated content.
+        if wantsScreenshot, let window = app.focusedWindow {
             do {
                 (paths, _) = try await Evidence.capture(
-                    subject, pid: app.pid, base: base, annotate: options?.annotateScreenshot ?? true, tree: wantsTree)
+                    .window(window), pid: app.pid, base: base, annotate: options?.annotateScreenshot ?? true, tree: wantsTree)
             } catch {
                 paths.errors = [ArgusError.wrap(error)]
             }

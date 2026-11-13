@@ -4,18 +4,25 @@ import Foundation
 import ScreenCaptureKit
 
 public enum ScreenCapture {
-    /// Capture one on-screen window of `pid`, matched to the AX window by frame (titles are not unique).
+    /// Capture the area of an app window, compositing every window of `pid` (so attached sheets and
+    /// alerts appear) while excluding other apps. Bounds equal `frame`, keeping AX overlays aligned.
     public static func window(pid: pid_t, frame: Rect) async throws -> CapturedImage {
         try requirePermission()
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-        let candidates = content.windows.filter { $0.owningApplication?.processID == pid }
-        guard let window = candidates.min(by: { distance($0.frame, frame.cgRect) < distance($1.frame, frame.cgRect) }) else {
+        let appWindows = content.windows.filter { $0.owningApplication?.processID == pid }
+        guard !appWindows.isEmpty else {
             throw ArgusError(.captureFailed, "No on-screen window of pid \(pid) is available to capture",
                              hint: "The window may be minimized or on another Space")
         }
-        let filter = SCContentFilter(desktopIndependentWindow: window)
-        let image = try await capture(filter, size: window.frame.size, sourceRect: nil)
-        return CapturedImage(image: image, bounds: Rect(window.frame))
+        guard let display = content.displays.first(where: { $0.frame.contains(frame.center) }) ?? content.displays.first else {
+            throw ArgusError(.captureFailed, "No display available to capture")
+        }
+        let area = frame.cgRect.intersection(display.frame)
+        guard !area.isEmpty else { throw ArgusError(.captureFailed, "Window is off-screen") }
+        let filter = SCContentFilter(display: display, including: appWindows)
+        let local = area.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
+        let image = try await capture(filter, size: area.size, sourceRect: local)
+        return CapturedImage(image: image, bounds: Rect(area))
     }
 
     /// Capture a rectangle of the display that contains its center (main display by default).
@@ -53,9 +60,5 @@ public enum ScreenCapture {
             throw ArgusError(.permissionDenied, "Screen Recording permission is not granted to this process",
                              hint: "System Settings → Privacy & Security → Screen & System Audio Recording: enable your terminal")
         }
-    }
-
-    private static func distance(_ a: CGRect, _ b: CGRect) -> Double {
-        abs(a.minX - b.minX) + abs(a.minY - b.minY) + abs(a.width - b.width) + abs(a.height - b.height)
     }
 }
