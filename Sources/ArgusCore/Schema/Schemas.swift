@@ -175,8 +175,10 @@ nonisolated public enum Schemas {
         ], required: ["ruleId", "trigger", "attempt", "outcome"]),
         "error": .object([
             "code": .string(), "message": .string(), "selector": .string(), "condition": .string(),
-            "jsonPath": .string(), "hint": .string(), "candidates": .array(.ref("element")),
-        ], required: ["code", "message"]),
+            "jsonPath": .string(), "hint": .string(), "expected": .string(), "actual": .string(),
+            "candidates": .array(.ref("element")),
+            "nearMatches": .array(.object(["element": .ref("element"), "differences": .map(.string())])),
+        ], required: ["code", "message", "hint"]),
         "evidence": .object([
             "screenshot": .string(), "annotatedScreenshot": .string(), "annotations": .string(),
             "accessibilityTree": .string(), "bounds": .ref("rect"), "errors": .array(.ref("error")),

@@ -42,6 +42,18 @@ nonisolated public struct Selector: Codable, Equatable, Sendable {
         }
     }
 
+    mutating func setExpected(_ field: Field, _ value: String) {
+        switch field {
+        case .role: role = value
+        case .subrole: subrole = value
+        case .identifier: identifier = value
+        case .title: title = value
+        case .description: description = value
+        case .value: self.value = value
+        case .placeholder: placeholder = value
+        }
+    }
+
     /// Role is listed first so the cheapest, most selective attribute rejects most nodes.
     var constraints: [(Field, String)] {
         Field.allCases.compactMap { field in expected(field).map { (field, $0) } }

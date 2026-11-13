@@ -10,14 +10,16 @@ extension TestReport: TextRenderable {
             if let target = result.target { line += " \(target)" }
             line += " (\(result.durationMs) ms)"
             if let detail = result.detail, detail.hasPrefix("dry run") { line += " — \(detail)" }
-            if let error = result.error { line += "\n      \(error.code.rawValue): \(error.message)" }
+            if let error = result.error {
+                line += "\n      \(error.code.rawValue): \(error.message)" + ErrorText.details(error, indent: "      ")
+            }
             lines.append(line)
         }
         for event in recoveries ?? [] {
             lines.append("  ↺ recovery '\(event.ruleId)' (\(event.trigger)) \(event.outcome.rawValue)")
         }
         if let error, !results.contains(where: { $0.error != nil }) {
-            lines.append("  \(error.code.rawValue): \(error.message)")
+            lines.append("  \(error.code.rawValue): \(error.message)" + ErrorText.details(error, indent: "  "))
         }
         if let artifactsDirectory { lines.append("  artifacts: \(artifactsDirectory)") }
         return lines.joined(separator: "\n")

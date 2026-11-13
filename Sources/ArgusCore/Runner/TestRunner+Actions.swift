@@ -63,8 +63,11 @@ extension TestRunner {
                 if setValue {
                     let error = node.set(kAXValueAttribute, typing.text as CFString)
                     guard error == .success else {
-                        throw ArgusError(.axActionFailed, "Setting AXValue failed (AXError \(error.rawValue))",
-                                         selector: typing.target.label, hint: "Try the default \"keys\" strategy")
+                        let settable = node.isAttributeSettable(kAXValueAttribute)
+                        throw ArgusError(.axActionFailed, "Setting AXValue on '\(typing.target.label)' failed: \(error.explanation)"
+                                            + (settable ? "" : "; its AXValue is not settable"),
+                                         selector: typing.target.label,
+                                         hint: "Remove \"strategy\": \"setValue\" to type real keystrokes instead.")
                     }
                 } else {
                     try await focus(node, typing.target)
@@ -113,7 +116,7 @@ extension TestRunner {
             return StepOutcome(target: timed.condition.targets.first?.label, detail: timed.condition.label)
         case let .wait(wait):
             let end = deadline(afterMs: wait.ms)
-            try await poll(until: end, onTimeout: { StepFailure(status: .error, error: ArgusError(.internalError, "wait overran")) }) {
+            try await poll(until: end, onTimeout: { StepFailure(status: .error, error: ArgusError(.internalError, "The wait step overran its own deadline")) }) {
                 clock.now >= end ? () : nil
             }
             return StepOutcome(detail: "\(wait.ms) ms")
@@ -133,7 +136,8 @@ extension TestRunner {
         var lastFrame: Rect?
         var frameSince = clock.now
         let node = try await poll(until: deadline(afterMs: timeoutMs), onTimeout: {
-            issue.failure(target.label, timeoutMs: timeoutMs)
+            let diagnosis = issue == .notFound ? app.root.map { engine.diagnoseMissing(target, root: $0) } : nil
+            return issue.failure(target.label, timeoutMs: timeoutMs, diagnosis: diagnosis)
         }) { () -> AXNode? in
             guard let root = app.root else { issue = .appNotRunning; return nil }
             guard let node = try engine.resolveUnique(target, root: root) else { issue = .notFound; return nil }
@@ -159,18 +163,24 @@ extension TestRunner {
 
     func press(_ node: AXNode, _ target: Target) throws {
         guard node.actions.contains(kAXPressAction) else {
-            throw ArgusError(.actionUnsupported, "'\(target.label)' does not support AXPress (actions: \(node.actions.joined(separator: ", ")))",
-                             selector: target.label, hint: "Use \"strategy\": \"mouse\" to click its center explicitly")
+            let actions = node.actions.isEmpty ? "none" : node.actions.joined(separator: ", ")
+            throw ArgusError(.actionUnsupported, "'\(target.label)' (\(node.role ?? "unknown role")) does not support AXPress; its AX actions are: \(actions)",
+                             selector: target.label,
+                             hint: "Add \"strategy\": \"mouse\" to click its center, or target the actual control (often a parent or child; `argus inspect --all` shows the hierarchy).")
         }
         let error = node.perform(kAXPressAction)
         guard error == .success else {
-            throw ArgusError(.axActionFailed, "AXPress on '\(target.label)' failed (AXError \(error.rawValue))", selector: target.label)
+            throw ArgusError(.axActionFailed, "AXPress on '\(target.label)' failed: \(error.explanation)", selector: target.label,
+                             hint: error == .invalidUIElement
+                                ? "The UI changed between lookup and press; add a waitFor for the state that should precede this click."
+                                : ErrorCode.axActionFailed.defaultHint)
         }
     }
 
     func center(of node: AXNode, _ target: Target) throws -> CGPoint {
         guard let frame = node.frame, !frame.isEmpty else {
-            throw ArgusError(.elementNotReady, "'\(target.label)' has no on-screen bounds", selector: target.label)
+            throw ArgusError(.elementNotReady, "'\(target.label)' has no on-screen frame, which a mouse action needs", selector: target.label,
+                             hint: "Use the default AX strategy, or make the element visible first.")
         }
         return frame.center
     }
@@ -231,13 +241,20 @@ extension TestRunner {
         var disabled = false
         let item = try await poll(until: deadline(afterMs: timeoutMs), onTimeout: {
             if disabled {
-                return StepFailure(status: .timedOut, error: ArgusError(.elementNotReady, "Menu item '\(path.joined(separator: " > "))' stayed disabled"))
+                return StepFailure(status: .timedOut, error: ArgusError(
+                    .elementNotReady, "Menu item '\(path.joined(separator: " > "))' exists but stayed disabled for \(timeoutMs) ms",
+                    selector: path.joined(separator: " > "),
+                    hint: "The app disables this command in its current state (e.g. nothing selected, no window focused). Add the step that enables it first."))
             }
             let title = path[missing.level]
             return StepFailure(status: .timedOut, error: ArgusError(
                 .elementNotFound, "Menu item '\(title)' not found at level \(missing.level) of '\(path.joined(separator: " > "))'",
                 selector: path.joined(separator: " > "),
-                hint: "Available: \(missing.available.joined(separator: ", "))"))
+                hint: missing.available.isEmpty
+                    ? "No menu items are exposed at that level; the app may build this menu lazily. Check titles with `argus inspect --menu-bar`."
+                    : Suggestions.closest(to: title, in: missing.available).map { "Did you mean '\($0)'? Available: \(missing.available.joined(separator: ", "))" }
+                        ?? "Titles must match exactly (including … and capitalization). Available: \(missing.available.joined(separator: ", "))",
+                actual: missing.available.joined(separator: ", ")))
         }) { () -> AXNode? in
             guard let menuBar = app.root?.node(kAXMenuBarAttribute) else { return nil }
             var container = menuBar
@@ -257,7 +274,9 @@ extension TestRunner {
         let dispatchStart = clock.now
         let error = item.perform(kAXPressAction)
         guard error == .success else {
-            throw ArgusError(.axActionFailed, "AXPress on menu item '\(path.joined(separator: " > "))' failed (AXError \(error.rawValue))")
+            throw ArgusError(.axActionFailed, "AXPress on menu item '\(path.joined(separator: " > "))' failed: \(error.explanation)",
+                             selector: path.joined(separator: " > "),
+                             hint: "Try the equivalent keyboard shortcut with pressKey, or check the item is enabled with `argus inspect --menu-bar`.")
         }
         return StepOutcome(target: path.joined(separator: " > "), dispatchMs: elapsedMs(since: dispatchStart))
     }
@@ -267,14 +286,15 @@ extension TestRunner {
         let url = test.resolve(path)
         let roots = test.ownedRoots.filter { !SemanticValidator.isTooBroad($0) }
         guard roots.contains(where: { PathResolver.isInside(url, $0) }) else {
-            throw StepFailure(status: .error, error: ArgusError(.pathNotAllowed, "\(url.path) is not inside ownedPaths"))
+            throw StepFailure(status: .error, error: ArgusError(.pathNotAllowed, "removePath refused \(url.path): it is not inside any allowed ownedPaths entry"))
         }
         guard FileManager.default.fileExists(atPath: url.path) else { return StepOutcome(target: url.path, changed: false) }
         if dryRun { return StepOutcome(target: url.path, changed: false, detail: "dry run: would remove \(url.path)") }
         do {
             try FileManager.default.removeItem(at: url)
         } catch {
-            throw StepFailure(status: .error, error: ArgusError(.ioError, "Cannot remove \(url.path): \(error.localizedDescription)"))
+            throw StepFailure(status: .error, error: ArgusError(.ioError, "Cannot remove \(url.path): \(error.localizedDescription)",
+                                                               hint: "Check permissions on the path and that no process holds it open."))
         }
         return StepOutcome(target: url.path, changed: true)
     }

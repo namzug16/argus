@@ -20,13 +20,15 @@ public enum Evidence {
         switch subject {
         case let .window(window):
             guard let pid, let frame = window.frame else {
-                throw ArgusError(.captureFailed, "Window has no readable frame")
+                throw ArgusError(.captureFailed, "The window exposes no frame, so it cannot be captured",
+                                 hint: "It may be minimized, closing, or on another Space; try --screen.")
             }
             captured = try await ScreenCapture.window(pid: pid, frame: frame)
             annotationRoot = window
         case let .element(element):
             guard let frame = element.frame, !frame.isEmpty else {
-                throw ArgusError(.captureFailed, "Element has no on-screen bounds")
+                throw ArgusError(.captureFailed, "The element has no on-screen frame, so it cannot be captured",
+                                 hint: "Capture its window instead (omit --selector), or scroll it into view first.")
             }
             captured = try await ScreenCapture.region(frame)
             annotationRoot = element

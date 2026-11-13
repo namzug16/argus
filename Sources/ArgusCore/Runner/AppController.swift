@@ -34,15 +34,19 @@ final class AppController {
 
     func launch() async throws {
         guard let bundleURL, FileManager.default.fileExists(atPath: bundleURL.path) else {
-            throw ArgusError(.appNotFound, "Cannot locate the application bundle for \(label)",
-                             hint: spec.path == nil ? "Is it installed?" : "Check app.path (relative to the test file)")
+            let location = bundleURL.map { " (looked at \($0.path))" } ?? ""
+            throw ArgusError(.appNotFound, "Cannot locate the application bundle for \(label)\(location)",
+                             hint: spec.path == nil
+                                ? "No app with bundle id '\(label)' is installed. Install it, fix app.bundleId, or set app.path to the .app."
+                                : "app.path resolves relative to the test file's directory; fix it or build the app first.")
         }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         do {
             _ = try await NSWorkspace.shared.openApplication(at: bundleURL, configuration: configuration)
         } catch {
-            throw ArgusError(.appNotFound, "Launching \(bundleURL.path) failed: \(error.localizedDescription)")
+            throw ArgusError(.appNotFound, "Launching \(bundleURL.path) failed: \(error.localizedDescription)",
+                             hint: "Open it once by hand to clear any Gatekeeper or first-run prompt, and check the bundle is a valid, signed .app.")
         }
     }
 

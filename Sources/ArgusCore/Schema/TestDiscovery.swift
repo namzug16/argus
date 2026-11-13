@@ -12,7 +12,8 @@ nonisolated public enum TestDiscovery {
             let url = URL(filePath: path).standardizedFileURL
             var isDirectory: ObjCBool = false
             guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
-                throw ArgusError(.invalidArguments, "No such file or directory: \(path)")
+                throw ArgusError(.invalidArguments, "No such file or directory: \(url.path)",
+                                 hint: "Paths on the command line are relative to the current directory (\(FileManager.default.currentDirectoryPath)).")
             }
             guard isDirectory.boolValue else {
                 files.append(url)
@@ -23,7 +24,8 @@ nonisolated public enum TestDiscovery {
                 suffixes.contains { file.lastPathComponent.hasSuffix($0) }
             }
             guard !found.isEmpty else {
-                throw ArgusError(.invalidArguments, "No \(suffixes.joined(separator: " or ")) files under \(path)")
+                throw ArgusError(.invalidArguments, "No \(suffixes.joined(separator: " or ")) files under \(url.path)",
+                                 hint: "Tests must be named *.test.json and registries *.elements.json to be discovered in a directory.")
             }
             files += found.map(\.standardizedFileURL).sorted { $0.path < $1.path }
         }

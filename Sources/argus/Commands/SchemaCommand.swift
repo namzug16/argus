@@ -16,10 +16,12 @@ struct SchemaCommand: AsyncParsableCommand {
         let (kind, schemaVersion) = (kind, schemaVersion)
         try await execute(output) {
             guard schemaVersion == "1" else {
-                throw ArgusError(.invalidArguments, "Unknown schema version '\(schemaVersion)'; available: 1")
+                throw ArgusError(.invalidArguments, "Unknown schema version '\(schemaVersion)'", hint: "Only schema version \"1\" exists; omit --schema-version.")
             }
             guard let document = Schemas.document(kind: kind) else {
-                throw ArgusError(.invalidArguments, "Unknown kind '\(kind)'; available: \(Schemas.kinds.joined(separator: ", "))")
+                throw ArgusError(.invalidArguments, "Unknown kind '\(kind)'",
+                                 hint: (Suggestions.closest(to: kind, in: Schemas.kinds).map { "Did you mean '\($0)'? " } ?? "")
+                                     + "Use --kind test, registry, or report.")
             }
             return (SchemaEmitter.emit(document), .success)
         }

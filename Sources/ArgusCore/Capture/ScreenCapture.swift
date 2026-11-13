@@ -51,7 +51,8 @@ public enum ScreenCapture {
         do {
             return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
         } catch {
-            throw ArgusError(.captureFailed, "Screen capture failed: \(error.localizedDescription)")
+            throw ArgusError(.captureFailed, "Screen capture failed: \(error.localizedDescription)",
+                             hint: "If Screen Recording was just granted, restart the terminal. Run `argus doctor` to confirm the permission.")
         }
     }
 

@@ -39,13 +39,18 @@ struct ScreenshotCommand: AsyncParsableCommand {
                 } else if let selector {
                     let parsed = try SelectorParser.parse(selector)
                     guard let element = try SelectorEngine().resolveUnique(.inline(parsed), root: scope.window ?? scope.app) else {
-                        throw ArgusError(.elementNotFound, "No element matches the selector", selector: selector)
+                        let diagnosis = SelectorEngine().diagnoseMissing(.inline(parsed), root: scope.window ?? scope.app)
+                        throw ArgusError(.elementNotFound, "No element matches --selector" + (diagnosis.message.map { " (\($0))" } ?? ""),
+                                         selector: selector, nearMatches: diagnosis.nearMatches.isEmpty ? nil : diagnosis.nearMatches)
                     }
                     subject = .element(element)
                 } else {
                     guard let window = scope.window ?? scope.app.node(kAXFocusedWindowAttribute)
                         ?? scope.app.node(kAXMainWindowAttribute) ?? scope.app.windows.first
-                    else { throw ArgusError(.elementNotFound, "The app has no window to capture") }
+                    else {
+                        throw ArgusError(.elementNotFound, "The app has no window to capture",
+                                         hint: "Open a window in the app first, or capture the display with --screen.")
+                    }
                     subject = .window(window.topLevelWindow)
                 }
             }

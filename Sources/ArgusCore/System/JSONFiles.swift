@@ -1,6 +1,6 @@
 import Foundation
 
-public enum JSONFiles {
+nonisolated public enum JSONFiles {
     public static func encode(_ value: some Encodable) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -12,7 +12,8 @@ public enum JSONFiles {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try encode(value).write(to: url, options: .atomic)
         } catch {
-            throw ArgusError(.ioError, "Cannot write \(url.path): \(error.localizedDescription)")
+            throw ArgusError(.ioError, "Cannot write \(url.path): \(error.localizedDescription)",
+                             hint: "Choose a writable location with --out or --artifacts.")
         }
     }
 }

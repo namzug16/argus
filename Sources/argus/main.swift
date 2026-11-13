@@ -58,6 +58,11 @@ do {
     }
     let message = Argus.message(for: error)
     let wantsText = CommandLine.arguments.contains("text")
-    Output.emitError(ArgusError(.invalidArguments, message, hint: "Run `argus --help`"), format: wantsText ? .text : .json)
+    let subcommand = CommandLine.arguments.dropFirst().first { name in
+        Argus.configuration.subcommands.contains { $0.configuration.commandName == name }
+    }
+    let help = subcommand.map { "argus \($0) --help" } ?? "argus --help"
+    Output.emitError(ArgusError(.invalidArguments, message, hint: "Run `\(help)` for the exact syntax and options."),
+                     format: wantsText ? .text : .json)
     Argus.exit(withError: ExitCode(ArgusExitCode.invalidInput))
 }

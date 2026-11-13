@@ -20,7 +20,6 @@ nonisolated public enum ErrorCode: String, Codable, Sendable {
     case recoveryExhausted = "RECOVERY_EXHAUSTED"
     case recoveryFailed = "RECOVERY_FAILED"
     case strictRecovery = "STRICT_RECOVERY"
-    case prepareFailed = "PREPARE_FAILED"
     case pathNotAllowed = "PATH_NOT_ALLOWED"
     case captureFailed = "CAPTURE_FAILED"
     case timeout = "TIMEOUT"

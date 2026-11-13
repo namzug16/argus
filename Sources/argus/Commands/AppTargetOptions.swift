@@ -26,8 +26,12 @@ struct AppTargetOptions: ParsableArguments {
         var windowNode: AXNode?
         if let window {
             guard let match = appNode.windows.first(where: { $0.title == window }) else {
+                let titles = appNode.windows.compactMap(\.title)
                 throw ArgusError(.elementNotFound, "No window titled '\(window)'",
-                                 hint: "Windows: \(appNode.windows.compactMap(\.title).joined(separator: ", "))")
+                                 hint: titles.isEmpty
+                                     ? "The app exposes no titled windows; omit --window."
+                                     : (Suggestions.closest(to: window, in: titles).map { "Did you mean '\($0)'? " } ?? "")
+                                         + "Window titles must match exactly. Open windows: \(titles.map { "'\($0)'" }.joined(separator: ", ")).")
             }
             windowNode = match
         }

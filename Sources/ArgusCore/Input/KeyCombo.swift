@@ -31,19 +31,21 @@ nonisolated public struct KeyCombo: Sendable {
     public static func parse(_ text: String) throws -> KeyCombo {
         let parts = text.lowercased().split(separator: "+", omittingEmptySubsequences: false).map(String.init)
         guard let keyName = parts.last, !keyName.isEmpty else {
-            throw ArgusError(.invalidConfiguration, "Empty key in '\(text)'")
+            throw ArgusError(.invalidConfiguration, "'\(text)' has no key after its modifiers",
+                             hint: "End the shortcut with a key, e.g. \"cmd+s\"; to press plus itself use \"shift+=\".")
         }
         var flags: CGEventFlags = []
         for name in parts.dropLast() {
             guard let flag = modifiers[name] else {
                 throw ArgusError(.invalidConfiguration, "Unknown modifier '\(name)' in '\(text)'",
-                                 hint: "Modifiers: cmd, shift, alt/option, ctrl, fn")
+                                 hint: (Suggestions.closest(to: name, in: modifiers.keys).map { "Did you mean '\($0)'? " } ?? "")
+                                     + "Modifiers: cmd, shift, alt/option, ctrl, fn.")
             }
             flags.insert(flag)
         }
         guard let keyCode = keyCodes[keyName] else {
             throw ArgusError(.invalidConfiguration, "Unknown key '\(keyName)' in '\(text)'",
-                             hint: "Keys: a-z, 0-9, punctuation, return, tab, space, delete, escape, arrows, f1-f12, home, end, pageup, pagedown")
+                             hint: (Suggestions.closest(to: keyName, in: keyCodes.keys).map { "Did you mean '\($0)'? " } ?? "") + "Keys: a-z, 0-9, punctuation, return, tab, space, delete, escape, arrows, f1-f12, home, end, pageup, pagedown")
         }
         return KeyCombo(keyCode: keyCode, flags: flags)
     }

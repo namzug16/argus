@@ -33,8 +33,23 @@ enum DialogDetector {
         return false
     }
 
+    /// Visible text inside a dialog (message, button labels), so the error says what it is about.
+    static func texts(in dialog: AXNode, limit: Int = 6) -> [String] {
+        var texts: [String] = []
+        var stack = Array(dialog.children.reversed())
+        var visited = 0
+        while let node = stack.popLast(), visited < 300, texts.count < limit {
+            visited += 1
+            let text = node.role == "AXStaticText" ? (node.value ?? node.title) : node.role == "AXButton" ? (node.title ?? node.descriptionText) : nil
+            if let text, !text.isEmpty, !texts.contains(text) { texts.append(text) }
+            stack += node.children.reversed()
+        }
+        return texts
+    }
+
     static func describe(_ node: AXNode) -> String {
-        let name = node.title ?? node.descriptionText ?? node.identifier ?? "untitled"
-        return "\(node.role ?? "?")/\(node.subrole ?? "-") '\(name)'"
+        let kind = node.role == "AXSheet" ? "sheet" : "dialog window (\(node.subrole ?? "no subrole"))"
+        let name = node.title ?? node.descriptionText ?? node.identifier
+        return name.map { "\(kind) '\($0)'" } ?? kind
     }
 }

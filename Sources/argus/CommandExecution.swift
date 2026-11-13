@@ -28,7 +28,7 @@ func execute<Result: Encodable>(
 func exitCode(for error: ArgusError) -> ArgusExitCode {
     switch error.code {
     case .invalidArguments, .invalidConfiguration: .invalidInput
-    case .appNotFound, .prepareFailed: .blocked
+    case .appNotFound: .blocked
     case .timeout: .timedOut
     default: .runtimeError
     }

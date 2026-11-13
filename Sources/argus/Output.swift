@@ -22,7 +22,7 @@ enum Output {
         if format == .text {
             var line = "error \(error.code.rawValue): \(error.message)"
             if let path = error.jsonPath { line += " at \(path)" }
-            if let hint = error.hint { line += "\nhint: \(hint)" }
+            line += ErrorText.details(error, indent: "")
             FileHandle.standardError.write(Data((line + "\n").utf8))
         } else {
             print(json(ErrorEnvelope(error: error)))

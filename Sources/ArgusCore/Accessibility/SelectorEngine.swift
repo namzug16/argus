@@ -15,7 +15,9 @@ public struct SelectorEngine {
         case let .inline(selector): return selector
         case let .registry(name):
             guard let selector = registry[name] else {
-                throw ArgusError(.invalidConfiguration, "Unknown registry element '\(name)'", selector: name)
+                throw ArgusError(.invalidConfiguration, "Unknown registry element '\(name)'", selector: name,
+                                 hint: Suggestions.closest(to: name, in: registry.keys).map { "Did you mean '\($0)'?" }
+                                     ?? "Define it under \"elements\" in the registry file, or use an inline selector object.")
             }
             return selector
         }
@@ -25,7 +27,8 @@ public struct SelectorEngine {
     /// configuration errors or an ambiguous `within` scope; zero matches is an empty array.
     public func resolveAll(_ target: Target, root: AXNode, depth: Int = 0) throws -> [AXNode] {
         guard depth < 16 else {
-            throw ArgusError(.invalidConfiguration, "Selector scope nesting is too deep (cycle?)", selector: target.label)
+            throw ArgusError(.invalidConfiguration, "Selector scope nesting is deeper than 16 levels", selector: target.label,
+                             hint: "Check the \"within\" chain for a cycle; `argus validate` reports registry cycles.")
         }
         let selector = try selector(for: target)
         var scope = root
@@ -34,8 +37,10 @@ public struct SelectorEngine {
             if scopes.isEmpty { return [] }
             guard scopes.count == 1 else {
                 throw ArgusError(
-                    .ambiguousSelector, "Scope '\(within.label)' matched \(scopes.count) elements",
-                    selector: within.label, candidates: Self.describe(scopes))
+                    .ambiguousSelector, "Scope '\(within.label)' of '\(target.label)' matched \(scopes.count) elements; a scope must match exactly one",
+                    selector: within.label,
+                    hint: "Make the \"within\" selector unique using one of the candidates' selectorCandidates.",
+                    candidates: Self.describeAmbiguous(scopes, selector: (try? self.selector(for: within)) ?? Selector()))
             }
             scope = scopes[0]
         }
@@ -49,8 +54,9 @@ public struct SelectorEngine {
             throw ArgusError(
                 .ambiguousSelector, "Selector '\(target.label)' matched \(matches.count) elements; it must match exactly one",
                 selector: target.label,
-                hint: "Add an identifier, or scope it with \"within\"",
-                candidates: Self.describe(matches))
+                hint: "Replace the selector with one of the candidates' selectorCandidates (each matches exactly one element), "
+                    + "or scope it with \"within\". If several identical elements are expected, give them distinct identifiers in the app.",
+                candidates: Self.describeAmbiguous(matches, selector: (try? selector(for: target)) ?? Selector()))
         }
         return matches.first
     }

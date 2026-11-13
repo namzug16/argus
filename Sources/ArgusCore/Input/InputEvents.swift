@@ -10,7 +10,7 @@ public enum InputEvents {
             let units = Array(String(character).utf16)
             guard let down = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
                   let up = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false)
-            else { throw ArgusError(.axActionFailed, "Cannot create keyboard events") }
+            else { throw Self.eventFailure("keyboard") }
             for event in [down, up] {
                 event.flags = []
                 event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
@@ -24,7 +24,7 @@ public enum InputEvents {
     public static func press(_ combo: KeyCombo) throws {
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: combo.keyCode, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: combo.keyCode, keyDown: false)
-        else { throw ArgusError(.axActionFailed, "Cannot create keyboard events") }
+        else { throw Self.eventFailure("keyboard") }
         down.flags = combo.flags
         up.flags = combo.flags
         down.post(tap: .cghidEventTap)
@@ -49,7 +49,7 @@ public enum InputEvents {
         }
         guard let event = CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 2,
                                   wheel1: vertical, wheel2: horizontal, wheel3: 0)
-        else { throw ArgusError(.axActionFailed, "Cannot create scroll event") }
+        else { throw Self.eventFailure("scroll") }
         event.location = point
         event.post(tap: .cghidEventTap)
     }
@@ -67,9 +67,14 @@ public enum InputEvents {
         try mouse(.leftMouseUp, at: end)
     }
 
+    private static func eventFailure(_ kind: String) -> ArgusError {
+        ArgusError(.axActionFailed, "macOS refused to create a synthetic \(kind) event",
+                   hint: "Input events need a logged-in, unlocked GUI session and Accessibility permission; run `argus doctor`.")
+    }
+
     private static func mouse(_ type: CGEventType, at point: CGPoint, clickState: Int = 1) throws {
         guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)
-        else { throw ArgusError(.axActionFailed, "Cannot create mouse event") }
+        else { throw Self.eventFailure("mouse") }
         event.setIntegerValueField(.mouseEventClickState, value: Int64(clickState))
         event.post(tap: .cghidEventTap)
     }
