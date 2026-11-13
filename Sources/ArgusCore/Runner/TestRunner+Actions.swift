@@ -138,6 +138,8 @@ extension TestRunner {
             guard let root = app.root else { issue = .appNotRunning; return nil }
             guard let node = try engine.resolveUnique(target, root: root) else { issue = .notFound; return nil }
             if node.enabled == false { issue = .disabled; return nil }
+            // Undeterminable visibility (nil) does not block: AX cannot prove it either way.
+            if Visibility.isVisible(node) == false { issue = .notVisible; return nil }
             if frontmost, !app.isFrontmost { issue = .appNotFocused; return nil }
             if mouse {
                 guard let frame = node.frame, !frame.isEmpty else { issue = .noBounds; return nil }
