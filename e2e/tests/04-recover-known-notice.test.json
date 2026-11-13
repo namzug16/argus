@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1",
+  "name": "A known notice is dismissed by a bounded recovery rule",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "prepare": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "menuClick": { "path": ["Fixture", "Reset Counter"] } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 0" }, "timeoutMs": 2000 } }
+  ],
+  "steps": [
+    { "click": { "target": "button.notice" } },
+    { "wait": { "ms": 1500 } },
+    { "click": { "target": "button.increment" } }
+  ],
+  "expect": {
+    "all": [
+      { "notExists": "notice.dismiss" },
+      { "valueEquals": { "target": "label.counter", "value": "Count: 1" } }
+    ],
+    "timeoutMs": 3000
+  },
+  "recovery": {
+    "maxRecoveries": 2,
+    "rules": [
+      {
+        "id": "dismiss-notice",
+        "when": { "exists": "notice.dismiss" },
+        "actions": [ { "click": { "target": "notice.dismiss" } }, { "waitFor": { "notExists": "notice.dismiss" } } ],
+        "resume": "retryReadiness",
+        "maxAttempts": 1
+      }
+    ]
+  },
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}

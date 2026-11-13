@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1",
+  "name": "Scrolling a lazy list reveals rows that did not exist before",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "prepare": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "menuClick": { "path": ["Fixture", "Reset Counter"] } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 0" }, "timeoutMs": 2000 } }
+  ],
+  "steps": [
+    { "assert": { "notExists": "row.40" } },
+    { "scroll": { "target": "list.rows", "direction": "down", "amount": 40, "strategy": "mouse" } },
+    { "waitFor": { "exists": "row.40", "timeoutMs": 3000 } }
+  ],
+  "expect": { "visible": "row.40" },
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}

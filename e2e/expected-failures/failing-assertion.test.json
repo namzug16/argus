@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1",
+  "name": "A wrong expectation fails with the selector and condition",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "prepare": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "menuClick": { "path": ["Fixture", "Reset Counter"] } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 0" }, "timeoutMs": 2000 } }
+  ],
+  "steps": [
+    { "click": { "target": "button.increment" } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 999" }, "timeoutMs": 500 } }
+  ],
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}

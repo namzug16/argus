@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1",
+  "name": "Missing fixture blocks the test before any step runs",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "prepare": [ { "assert": { "fileExists": { "path": "./fixtures/does-not-exist.wav" } } } ],
+  "steps": [ { "click": { "target": "button.increment" } } ]
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1",
+  "elements": {
+    "window.main": { "role": "AXWindow", "identifier": "main" },
+    "field.name": { "role": "AXTextField", "identifier": "nameField" },
+    "button.save": { "role": "AXButton", "identifier": "saveButton" },
+    "button.increment": { "role": "AXButton", "identifier": "incrementButton" },
+    "button.slow": { "role": "AXButton", "identifier": "slowButton" },
+    "button.moveWindow": { "role": "AXButton", "identifier": "moveWindowButton" },
+    "button.error": { "role": "AXButton", "identifier": "errorButton" },
+    "button.notice": { "role": "AXButton", "identifier": "noticeButton" },
+    "button.yieldFocus": { "role": "AXButton", "identifier": "yieldFocusButton" },
+    "label.counter": { "role": "AXStaticText", "identifier": "counterLabel", "within": "window.main" },
+    "label.status": { "role": "AXStaticText", "identifier": "statusLabel" },
+    "list.rows": { "role": "AXScrollArea", "identifier": "rowsList" },
+    "row.40": { "role": "AXStaticText", "identifier": "row-40", "within": "list.rows" },
+    "notice.dismiss": { "role": "AXButton", "identifier": "dismissNoticeButton" }
+  }
+}

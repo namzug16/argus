@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1",
+  "name": "Synchronize on a slow operation without fixed sleeps",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "prepare": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "menuClick": { "path": ["Fixture", "Reset Counter"] } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 0" }, "timeoutMs": 2000 } }
+  ],
+  "steps": [
+    { "click": { "target": "button.slow" } },
+    { "waitFor": { "valueEquals": { "target": "label.status", "value": "Working" }, "timeoutMs": 2000 } },
+    { "waitFor": { "valueEquals": { "target": "label.status", "value": "Done" }, "timeoutMs": 10000 } }
+  ],
+  "expect": { "valueEquals": { "target": "label.status", "value": "Done" }, "stableForMs": 300 },
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1",
+  "name": "Mouse clicks follow the window after it moves",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "prepare": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "menuClick": { "path": ["Fixture", "Reset Counter"] } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 0" }, "timeoutMs": 2000 } }
+  ],
+  "steps": [
+    { "click": { "target": "button.increment", "strategy": "mouse" } },
+    { "click": { "target": "button.moveWindow" } },
+    { "waitFor": { "valueEquals": { "target": "label.status", "value": "Moved" } } },
+    { "click": { "target": "button.increment", "strategy": "mouse" } },
+    { "click": { "target": "button.moveWindow" } },
+    { "doubleClick": { "target": "button.increment", "strategy": "mouse" } }
+  ],
+  "expect": { "valueEquals": { "target": "label.counter", "value": "Count: 4" }, "timeoutMs": 3000 },
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}

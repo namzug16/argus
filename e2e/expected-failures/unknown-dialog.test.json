@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1",
+  "name": "An unexpected alert aborts safely with evidence",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "prepare": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "menuClick": { "path": ["Fixture", "Reset Counter"] } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 0" }, "timeoutMs": 2000 } }
+  ],
+  "steps": [
+    { "click": { "target": "button.error" } },
+    { "click": { "target": "button.increment" } }
+  ],
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}

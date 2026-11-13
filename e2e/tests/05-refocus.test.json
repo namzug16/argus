@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1",
+  "name": "Lost focus is restored by a refocus rule before keyboard input",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "prepare": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "menuClick": { "path": ["Fixture", "Reset Counter"] } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 0" }, "timeoutMs": 2000 } }
+  ],
+  "steps": [
+    { "click": { "target": "button.yieldFocus" } },
+    { "wait": { "ms": 800 } },
+    { "typeText": { "target": "field.name", "text": "back", "sensitive": true } }
+  ],
+  "expect": { "valueEquals": { "target": "field.name", "value": "back" }, "timeoutMs": 3000 },
+  "invariants": [ { "processRunning": { "bundleId": "dev.namzug.argus.fixture" } } ],
+  "recovery": {
+    "rules": [
+      { "id": "restore-focus", "when": { "appFocused": false }, "actions": [ { "focusApp": {} } ], "resume": "retryReadiness" }
+    ]
+  },
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}

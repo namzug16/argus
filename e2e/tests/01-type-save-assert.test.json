@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1",
+  "name": "Type a name, save it, and verify UI plus file side effect",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "ownedPaths": ["~/Library/Caches/dev.namzug.argus.fixture"],
+  "prepare": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "menuClick": { "path": ["Fixture", "Reset Counter"] } },
+    { "assert": { "valueEquals": { "target": "label.counter", "value": "Count: 0" }, "timeoutMs": 2000 } }
+  ],
+  "steps": [
+    { "removePath": { "path": "~/Library/Caches/dev.namzug.argus.fixture/saved.txt" } },
+    { "clearText": { "target": "field.name" } },
+    { "typeText": { "target": "field.name", "text": "Argus E2E" } },
+    { "assert": { "valueEquals": { "target": "field.name", "value": "Argus E2E" }, "timeoutMs": 2000 } },
+    { "click": { "target": "button.save" } },
+    { "click": { "target": "button.increment" } },
+    { "menuClick": { "path": ["Fixture", "Increment Counter"] } }
+  ],
+  "expect": {
+    "all": [
+      { "valueEquals": { "target": "label.counter", "value": "Count: 2" } },
+      { "valueEquals": { "target": "label.status", "value": "Saved" } },
+      { "fileExists": { "path": "~/Library/Caches/dev.namzug.argus.fixture/saved.txt", "contentContains": "Argus E2E", "sizeBytes": 9 } }
+    ],
+    "timeoutMs": 5000,
+    "stableForMs": 200
+  },
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}
