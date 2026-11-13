@@ -4,6 +4,7 @@ RELEASE_BIN := .build/release/argus
 FIXTURE_APP := .build/fixture/ArgusFixture.app
 ARGUS := .build/debug/argus
 E2E_OUT := artifacts/e2e
+FIXTURE_OUTPUT := $(HOME)/Library/Caches/dev.namzug.argus.fixture/saved.txt
 
 .PHONY: help build release install uninstall test fixture e2e clean
 
@@ -49,6 +50,11 @@ e2e: build fixture ## Run the E2E suite against the fixture app (needs Accessibi
 	$(ARGUS) run e2e/tests --artifacts $(E2E_OUT)/pass --format text --quiet
 	@grep -q '"recovered" : true' $(E2E_OUT)/pass/04-recover-known-notice/report.json || { echo "notice recovery not recorded"; exit 1; }
 	@grep -q '"recovered" : true' $(E2E_OUT)/pass/05-refocus/report.json || { echo "refocus recovery not recorded"; exit 1; }
+	@echo kept > "$(FIXTURE_OUTPUT)"
+	$(ARGUS) prepare e2e/tests/07-reset-owned-output.test.json --dry-run --quiet > $(E2E_OUT)/dry-run.json
+	@grep -q '"detail" : "dry run: would remove' $(E2E_OUT)/dry-run.json && test -f "$(FIXTURE_OUTPUT)" \
+		|| { echo "prepare --dry-run removed or misreported $(FIXTURE_OUTPUT)"; exit 1; }
+	@echo "ok prepare --dry-run kept $(FIXTURE_OUTPUT)"
 	$(call expect_failure,missing-fixture,3,FILE_NOT_FOUND)
 	$(call expect_failure,unknown-dialog,1,UNKNOWN_DIALOG)
 	@test -f $(E2E_OUT)/unknown-dialog/failures/steps-001.annotated.png || { echo "unknown-dialog evidence missing"; exit 1; }

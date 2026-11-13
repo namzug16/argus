@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1",
+  "name": "Preparation resets test-owned output (supports prepare --dry-run)",
+  "app": { "path": "../../.build/fixture/ArgusFixture.app" },
+  "registry": "../fixture.elements.json",
+  "ownedPaths": ["~/Library/Caches/dev.namzug.argus.fixture"],
+  "prepare": [
+    { "removePath": { "path": "~/Library/Caches/dev.namzug.argus.fixture/saved.txt" } }
+  ],
+  "steps": [
+    { "launchApp": { "waitReadyMs": 20000 } },
+    { "focusApp": {} },
+    { "typeText": { "target": "field.name", "text": "reset" } },
+    { "click": { "target": "button.save" } }
+  ],
+  "expect": {
+    "all": [
+      { "titleEquals": { "target": "window.main", "title": "Argus Fixture" } },
+      { "fileExists": { "path": "~/Library/Caches/dev.namzug.argus.fixture/saved.txt", "contentContains": "reset" } }
+    ],
+    "timeoutMs": 3000
+  },
+  "cleanup": [ { "closeApp": { "force": true } } ]
+}

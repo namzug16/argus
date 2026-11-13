@@ -12,6 +12,8 @@ public final class TestRunner {
     let started: ContinuousClock.Instant
     let testDeadline: ContinuousClock.Instant
     let testTimeoutMs: Int
+    /// Destructive steps (removePath, closeApp) report what they would do instead of doing it.
+    let dryRun: Bool
 
     /// Invariants, recovery rules, and unknown-dialog checks run while this is true
     /// (off during recovery actions and cleanup).
@@ -21,8 +23,9 @@ public final class TestRunner {
     var recoveries: [RecoveryEvent] = []
     var ruleAttempts: [String: Int] = [:]
 
-    public init(test: LoadedTest, artifactsDirectory: URL?, timeoutCapMs: Int? = nil) {
+    public init(test: LoadedTest, artifactsDirectory: URL?, timeoutCapMs: Int? = nil, dryRun: Bool = false) {
         self.test = test
+        self.dryRun = dryRun
         settings = test.definition.settings ?? TestSettings()
         self.artifactsDirectory = artifactsDirectory
         app = AppController(spec: test.definition.app, test: test)

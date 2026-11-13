@@ -202,6 +202,7 @@ extension TestRunner {
 
     func closeApp(force: Bool, timeoutMs: Int) async throws -> StepOutcome {
         guard app.running != nil else { return StepOutcome(target: app.label, changed: false) }
+        if dryRun { return StepOutcome(target: app.label, changed: false, detail: "dry run: would quit \(app.label)") }
         app.terminate(force: force)
         try await poll(until: deadline(afterMs: timeoutMs), onTimeout: {
             StepFailure(status: .timedOut, error: ArgusError(
@@ -269,6 +270,7 @@ extension TestRunner {
             throw StepFailure(status: .error, error: ArgusError(.pathNotAllowed, "\(url.path) is not inside ownedPaths"))
         }
         guard FileManager.default.fileExists(atPath: url.path) else { return StepOutcome(target: url.path, changed: false) }
+        if dryRun { return StepOutcome(target: url.path, changed: false, detail: "dry run: would remove \(url.path)") }
         do {
             try FileManager.default.removeItem(at: url)
         } catch {

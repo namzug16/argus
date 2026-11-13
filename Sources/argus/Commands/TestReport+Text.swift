@@ -9,6 +9,7 @@ extension TestReport: TextRenderable {
             var line = "  \(result.status == .passed ? "✓" : "✗") \(result.phase.rawValue)[\(result.index)] \(result.action)"
             if let target = result.target { line += " \(target)" }
             line += " (\(result.durationMs) ms)"
+            if let detail = result.detail, detail.hasPrefix("dry run") { line += " — \(detail)" }
             if let error = result.error { line += "\n      \(error.code.rawValue): \(error.message)" }
             lines.append(line)
         }
